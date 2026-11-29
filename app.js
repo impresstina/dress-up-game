@@ -441,18 +441,12 @@ async function downloadPNG() {
   const h = Math.round(rect.height);
   if (w <= 0 || h <= 0) return;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
+  let scale = Math.max(1, window.devicePixelRatio || 1);
 
   const baseImg = document.querySelector("#base-slot img");
   if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
     const bRect = baseImg.getBoundingClientRect();
-    const x = bRect.left - rect.left;
-    const y = bRect.top - rect.top;
-    ctx.filter = "none";
-    ctx.drawImage(baseImg, x, y, bRect.width, bRect.height);
+    if (bRect.width > 0) scale = Math.max(scale, baseImg.naturalWidth / bRect.width);
   }
 
   const items = Array.from(stage.querySelectorAll(".stage-item"))
@@ -463,16 +457,41 @@ async function downloadPNG() {
     const img = el.querySelector("img");
     if (!img || !img.complete || img.naturalWidth === 0) continue;
     const iRect = img.getBoundingClientRect();
-    const x = iRect.left - rect.left;
-    const y = iRect.top - rect.top;
+    if (iRect.width > 0) scale = Math.max(scale, img.naturalWidth / iRect.width);
+  }
+
+  const maxDim = 4096;
+  scale = Math.min(scale, maxDim / w, maxDim / h);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext("2d");
+
+  if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
+    const bRect = baseImg.getBoundingClientRect();
+    const x = (bRect.left - rect.left) * scale;
+    const y = (bRect.top - rect.top) * scale;
+    ctx.filter = "none";
+    ctx.drawImage(baseImg, x, y, bRect.width * scale, bRect.height * scale);
+  }
+
+  for (const { el } of items) {
+    const img = el.querySelector("img");
+    if (!img || !img.complete || img.naturalWidth === 0) continue;
+    const iRect = img.getBoundingClientRect();
+    const x = (iRect.left - rect.left) * scale;
+    const y = (iRect.top - rect.top) * scale;
+    const dw = iRect.width * scale;
+    const dh = iRect.height * scale;
     ctx.save();
     ctx.filter = getItemFilter(el);
     if (el.dataset.flipX === "1") {
-      ctx.translate(x + iRect.width, y);
+      ctx.translate(x + dw, y);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, 0, 0, iRect.width, iRect.height);
+      ctx.drawImage(img, 0, 0, dw, dh);
     } else {
-      ctx.drawImage(img, x, y, iRect.width, iRect.height);
+      ctx.drawImage(img, x, y, dw, dh);
     }
     ctx.restore();
   }
