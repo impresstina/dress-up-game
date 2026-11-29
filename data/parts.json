@@ -1,5 +1,8 @@
 {
-  "base": null,
+  "base": {
+    "name": "素體人偶",
+    "src": "assets/base/素體人偶.png"
+  },
   "categories": [
     "後髮",
     "下裝",
