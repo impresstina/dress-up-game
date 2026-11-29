@@ -28,6 +28,12 @@
     },
     {
       "id": "part-3",
+      "name": "冰霜銀白動漫瀏海髮束",
+      "src": "assets/parts/前髮/冰霜銀白動漫瀏海髮束.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-4",
       "name": "焦糖莓果頸圈",
       "src": "assets/parts/飾品/焦糖莓果頸圈.png",
       "category": "飾品"
