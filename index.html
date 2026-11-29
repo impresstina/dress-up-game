@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>換裝小遊戲</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>換裝小遊戲</h1>
+        <p class="hint">點選部件加入舞台，可自由拖曳、縮放、調整色調；選取後可刪除。</p>
+      </div>
+      <div class="header-actions">
+        <button id="download-btn" class="btn btn-primary" type="button">下載 PNG</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="stage-panel" aria-label="舞台">
+        <div class="panel-title-row">
+          <div class="panel-title">舞台</div>
+          <div class="stage-hint">拖曳移動 · 右下角縮放 · 右上角刪除</div>
+        </div>
+        <div id="stage" class="stage">
+          <div id="base-slot" class="base-slot">
+            <div class="placeholder">
+              <div class="placeholder-title">尚未放入素體</div>
+              <div class="placeholder-text">請將素體圖片放到 <code>assets/base/</code></div>
+            </div>
+          </div>
+        </div>
+        <div id="adjust-panel" class="adjust-panel hidden" aria-label="部件調整">
+          <div class="adjust-header">
+            <div class="adjust-title">調整部件：<span id="adjust-name">—</span></div>
+            <button id="reset-adjust-btn" class="btn btn-small" type="button">重設</button>
+          </div>
+          <div class="adjust-grid">
+            <label class="adjust-control">
+              <span>色相 <output id="hue-val">0°</output></span>
+              <input id="adj-hue" type="range" min="-180" max="180" value="0">
+            </label>
+            <label class="adjust-control">
+              <span>飽和度 <output id="sat-val">100%</output></span>
+              <input id="adj-sat" type="range" min="0" max="200" value="100">
+            </label>
+            <label class="adjust-control">
+              <span>亮度 <output id="bri-val">100%</output></span>
+              <input id="adj-bri" type="range" min="0" max="200" value="100">
+            </label>
+            <label class="adjust-control">
+              <span>對比 <output id="con-val">100%</output></span>
+              <input id="adj-con" type="range" min="0" max="200" value="100">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <aside class="parts-panel" aria-label="部件清單">
+        <div class="panel-title-row">
+          <div class="panel-title">部件</div>
+          <div id="parts-count" class="parts-count"></div>
+        </div>
+        <div id="category-tabs" class="category-tabs"></div>
+        <div id="parts-list" class="parts-list">
+          <div class="empty">尚未有部件，請將圖片放到 <code>assets/parts/</code></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

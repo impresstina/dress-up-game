@@ -1,0 +1,39 @@
+name: Update parts manifest
+
+on:
+  push:
+    paths:
+      - "assets/**"
+      - "scripts/build_manifest.py"
+      - ".github/workflows/update-manifest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Build manifest
+        run: python scripts/build_manifest.py
+
+      - name: Commit manifest if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/parts.json
+          if git diff --staged --quiet; then
+            echo "No manifest changes"
+          else
+            git commit -m "chore: update parts manifest"
+            git push
+          fi
