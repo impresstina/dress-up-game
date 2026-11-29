@@ -167,16 +167,32 @@ function applyItemFilter(item) {
   if (img) img.style.filter = getItemFilter(item);
 }
 
+function applyItemFlip(item) {
+  const img = item.querySelector("img");
+  if (img) img.style.transform = item.dataset.flipX === "1" ? "scaleX(-1)" : "";
+}
+
+function syncFlipButton(item) {
+  const btn = document.getElementById("flip-btn");
+  if (!btn) return;
+  const on = item && item.dataset.flipX === "1";
+  btn.classList.toggle("active", !!on);
+}
+
 function clearSelection() {
   document.querySelectorAll(".stage-item.selected").forEach((el) => el.classList.remove("selected"));
   hideAdjustPanel();
+  renderLayers();
 }
 
-function selectItem(item) {
-  clearSelection();
+function selectItem(item, bringToFront = true) {
+  document.querySelectorAll(".stage-item.selected").forEach((el) => el.classList.remove("selected"));
   item.classList.add("selected");
-  item.style.zIndex = String(nextZ(item.dataset.category || "其他"));
+  if (bringToFront) {
+    item.style.zIndex = String(nextZ(item.dataset.category || "其他"));
+  }
   showAdjustPanel(item);
+  renderLayers();
 }
 
 function showAdjustPanel(item) {
@@ -189,6 +205,46 @@ function showAdjustPanel(item) {
 function hideAdjustPanel() {
   const panel = document.getElementById("adjust-panel");
   panel.classList.add("hidden");
+}
+
+function removeItem(item) {
+  if (!item) return;
+  const wasSelected = item.classList.contains("selected");
+  item.remove();
+  if (wasSelected) hideAdjustPanel();
+  renderLayers();
+}
+
+function renderLayers() {
+  const list = document.getElementById("layers-list");
+  const count = document.getElementById("layers-count");
+  const items = Array.from(document.querySelectorAll(".stage-item"))
+    .map((el) => ({ el, z: Number(el.style.zIndex || 0) }))
+    .sort((a, b) => b.z - a.z);
+
+  count.textContent = items.length ? `${items.length}` : "";
+  list.innerHTML = "";
+
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">尚未加入部件</div>';
+    return;
+  }
+
+  for (const { el } of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "layer-item" + (el.classList.contains("selected") ? " active" : "");
+    const name = document.createElement("span");
+    name.className = "layer-name";
+    name.textContent = el.dataset.name || "部件";
+    const meta = document.createElement("span");
+    meta.className = "layer-meta";
+    meta.textContent = el.dataset.category || "";
+    btn.appendChild(name);
+    btn.appendChild(meta);
+    btn.addEventListener("click", () => selectItem(el, false));
+    list.appendChild(btn);
+  }
 }
 
 function syncAdjustInputs(item) {
@@ -204,6 +260,7 @@ function syncAdjustInputs(item) {
   document.getElementById("sat-val").textContent = `${sat}%`;
   document.getElementById("bri-val").textContent = `${bri}%`;
   document.getElementById("con-val").textContent = `${con}%`;
+  syncFlipButton(item);
 }
 
 function getSelectedItem() {
@@ -235,8 +292,18 @@ function bindAdjustControls() {
     item.dataset.sat = "100";
     item.dataset.bri = "100";
     item.dataset.con = "100";
+    item.dataset.flipX = "0";
     syncAdjustInputs(item);
     applyItemFilter(item);
+    applyItemFlip(item);
+  });
+
+  document.getElementById("flip-btn").addEventListener("click", () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    item.dataset.flipX = item.dataset.flipX === "1" ? "0" : "1";
+    applyItemFlip(item);
+    syncFlipButton(item);
   });
 }
 
@@ -250,6 +317,7 @@ function addPartToStage(part) {
   item.dataset.sat = "100";
   item.dataset.bri = "100";
   item.dataset.con = "100";
+  item.dataset.flipX = "0";
   item.style.zIndex = String(nextZ(item.dataset.category));
 
   const img = document.createElement("img");
@@ -269,8 +337,7 @@ function addPartToStage(part) {
   delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
   delBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    item.remove();
-    hideAdjustPanel();
+    removeItem(item);
   });
 
   const stageRect = stage.getBoundingClientRect();
@@ -292,8 +359,7 @@ function addPartToStage(part) {
 
   item.addEventListener("dblclick", (e) => {
     e.stopPropagation();
-    item.remove();
-    hideAdjustPanel();
+    removeItem(item);
   });
 
   item.appendChild(img);
@@ -303,6 +369,7 @@ function addPartToStage(part) {
   makeResizable(item, handle);
   stage.appendChild(item);
   selectItem(item);
+  renderLayers();
 }
 
 function makeDraggable(el) {
@@ -398,8 +465,16 @@ async function downloadPNG() {
     const iRect = img.getBoundingClientRect();
     const x = iRect.left - rect.left;
     const y = iRect.top - rect.top;
+    ctx.save();
     ctx.filter = getItemFilter(el);
-    ctx.drawImage(img, x, y, iRect.width, iRect.height);
+    if (el.dataset.flipX === "1") {
+      ctx.translate(x + iRect.width, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, iRect.width, iRect.height);
+    } else {
+      ctx.drawImage(img, x, y, iRect.width, iRect.height);
+    }
+    ctx.restore();
   }
 
   ctx.filter = "none";
@@ -443,8 +518,7 @@ async function init() {
     const selected = getSelectedItem();
     if (selected) {
       e.preventDefault();
-      selected.remove();
-      hideAdjustPanel();
+      removeItem(selected);
     }
   });
 

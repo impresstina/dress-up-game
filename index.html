@@ -19,6 +19,16 @@
     </header>
 
     <main class="main">
+      <aside class="layers-panel" aria-label="圖層">
+        <div class="panel-title-row">
+          <div class="panel-title">圖層</div>
+          <div id="layers-count" class="parts-count"></div>
+        </div>
+        <div id="layers-list" class="layers-list">
+          <div class="empty">尚未加入部件</div>
+        </div>
+      </aside>
+
       <section class="stage-panel" aria-label="舞台">
         <div class="panel-title-row">
           <div class="panel-title">舞台</div>
@@ -35,7 +45,10 @@
         <div id="adjust-panel" class="adjust-panel hidden" aria-label="部件調整">
           <div class="adjust-header">
             <div class="adjust-title">調整部件：<span id="adjust-name">—</span></div>
-            <button id="reset-adjust-btn" class="btn btn-small" type="button">重設</button>
+            <div class="adjust-actions">
+              <button id="flip-btn" class="btn btn-small" type="button">左右反轉</button>
+              <button id="reset-adjust-btn" class="btn btn-small" type="button">重設</button>
+            </div>
           </div>
           <div class="adjust-grid">
             <label class="adjust-control">
