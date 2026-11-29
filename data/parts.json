@@ -16,24 +16,36 @@
   "parts": [
     {
       "id": "part-1",
+      "name": "冰銀",
+      "src": "assets/parts/後髮/冰銀.png",
+      "category": "後髮"
+    },
+    {
+      "id": "part-2",
+      "name": "冰銀2",
+      "src": "assets/parts/後髮/冰銀2.png",
+      "category": "後髮"
+    },
+    {
+      "id": "part-3",
       "name": "微風海鹽藍星夢",
       "src": "assets/parts/洋裝/微風海鹽藍星夢.png",
       "category": "洋裝"
     },
     {
-      "id": "part-2",
+      "id": "part-4",
       "name": "焦糖莓果貓圓舞",
       "src": "assets/parts/洋裝/焦糖莓果貓圓舞.png",
       "category": "洋裝"
     },
     {
-      "id": "part-3",
+      "id": "part-5",
       "name": "冰霜銀白動漫瀏海髮束",
       "src": "assets/parts/前髮/冰霜銀白動漫瀏海髮束.png",
       "category": "前髮"
     },
     {
-      "id": "part-4",
+      "id": "part-6",
       "name": "焦糖莓果頸圈",
       "src": "assets/parts/飾品/焦糖莓果頸圈.png",
       "category": "飾品"
