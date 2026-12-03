@@ -201,6 +201,25 @@ function rgbToHsl(r, g, b) {
   return { h: h * 360, s: s * 100, l: l * 100 };
 }
 
+function hslToRgb(h, s, l) {
+  h /= 360; s /= 100; l /= 100;
+  if (s === 0) { const v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+  const hue2rgb = (p, q, t) => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return {
+    r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+    g: Math.round(hue2rgb(p, q, h) * 255),
+    b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
+  };
+}
+
 function sampleAverageColor(img, filter) {
   const c = document.createElement("canvas");
   c.width = 32; c.height = 32;
@@ -235,28 +254,80 @@ function refreshMatchOptions(selectedItem) {
   if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
 }
 
-function matchColorToSource(targetItem, sourceItem) {
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function matchColorToSource(targetItem, sourceItem) {
   const tImg = targetItem.querySelector("img");
   const sImg = sourceItem.querySelector("img");
-  if (!tImg || !sImg || !tImg.complete || !sImg.complete) return;
-  if (tImg.naturalWidth === 0 || sImg.naturalWidth === 0) return;
+  if (!tImg || !sImg || !sImg.complete) return;
+  if (sImg.naturalWidth === 0) return;
+
+  const originalSrc = targetItem.dataset.originalSrc || tImg.src;
+  const baseImg = await loadImage(originalSrc);
 
   const src = sampleAverageColor(sImg, getItemFilter(sourceItem));
-  const tgt = sampleAverageColor(tImg, "none");
+  const tgt = sampleAverageColor(baseImg, "none");
   const srcHsl = rgbToHsl(src.r, src.g, src.b);
   const tgtHsl = rgbToHsl(tgt.r, tgt.g, tgt.b);
 
-  let hueDelta = srcHsl.h - tgtHsl.h;
-  if (hueDelta > 180) hueDelta -= 360;
-  if (hueDelta < -180) hueDelta += 360;
-  hueDelta = Math.round(Math.max(-180, Math.min(180, hueDelta)));
+  const srcIsGray = srcHsl.s < 10;
+  const tgtIsGray = tgtHsl.s < 10;
 
-  const sat = tgtHsl.s < 1 ? 100 : Math.round(Math.max(0, Math.min(200, (srcHsl.s / tgtHsl.s) * 100)));
-  const bri = tgtHsl.l < 1 ? 100 : Math.round(Math.max(0, Math.min(200, (srcHsl.l / tgtHsl.l) * 100)));
+  const c = document.createElement("canvas");
+  c.width = baseImg.naturalWidth;
+  c.height = baseImg.naturalHeight;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(baseImg, 0, 0);
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a === 0) continue;
+    const hsl = rgbToHsl(d[i], d[i + 1], d[i + 2]);
 
-  targetItem.dataset.hue = String(hueDelta);
-  targetItem.dataset.sat = String(sat);
-  targetItem.dataset.bri = String(bri);
+    let nh = hsl.h;
+    let ns = hsl.s;
+    let nl = hsl.l;
+
+    if (srcIsGray) {
+      // Reference is gray/white/black: desaturate target toward reference
+      ns = hsl.s * (srcHsl.s / 100);
+      nl = Math.max(0, Math.min(100, hsl.l + (srcHsl.l - tgtHsl.l) * 0.9));
+    } else if (tgtIsGray) {
+      // Target is gray: colorize it with source hue/sat
+      nh = srcHsl.h;
+      ns = srcHsl.s * (hsl.s > 5 ? 1 : 0.6);
+      nl = Math.max(0, Math.min(100, hsl.l * (srcHsl.l / Math.max(tgtHsl.l, 1))));
+    } else {
+      // Both colored: shift hue to source, blend saturation, preserve relative lightness
+      nh = srcHsl.h;
+      const satBlend = 0.75;
+      ns = Math.max(0, Math.min(100, hsl.s * (1 - satBlend) + srcHsl.s * satBlend * (hsl.s / Math.max(tgtHsl.s, 1))));
+      nl = Math.max(0, Math.min(100, hsl.l + (srcHsl.l - tgtHsl.l) * 0.85));
+    }
+
+    const rgb = hslToRgb(nh, ns, nl);
+    d[i] = rgb.r; d[i + 1] = rgb.g; d[i + 2] = rgb.b;
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  const dataUrl = c.toDataURL("image/png");
+  await new Promise((resolve, reject) => {
+    tImg.onload = resolve;
+    tImg.onerror = reject;
+    tImg.src = dataUrl;
+  });
+
+  targetItem.dataset.hue = "0";
+  targetItem.dataset.sat = "100";
+  targetItem.dataset.bri = "100";
   targetItem.dataset.con = "100";
   syncAdjustInputs(targetItem);
   applyItemFilter(targetItem);
