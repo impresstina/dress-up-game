@@ -100,30 +100,48 @@
     },
     {
       "id": "part-15",
+      "name": "夢想未來前髮",
+      "src": "assets/parts/前髮/夢想未來前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-16",
+      "name": "彩虹馬",
+      "src": "assets/parts/前髮/彩虹馬.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-17",
       "name": "暖暖前髮",
       "src": "assets/parts/前髮/暖暖前髮.png",
       "category": "前髮"
     },
     {
-      "id": "part-16",
+      "id": "part-18",
       "name": "湖水女神前髮",
       "src": "assets/parts/前髮/湖水女神前髮.png",
       "category": "前髮"
     },
     {
-      "id": "part-17",
+      "id": "part-19",
       "name": "芝麻女僕前髮",
       "src": "assets/parts/前髮/芝麻女僕前髮.png",
       "category": "前髮"
     },
     {
-      "id": "part-18",
+      "id": "part-20",
+      "name": "飛翔未來前髮",
+      "src": "assets/parts/前髮/飛翔未來前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-21",
       "name": "黑色小貓",
       "src": "assets/parts/前髮/黑色小貓.png",
       "category": "前髮"
     },
     {
-      "id": "part-19",
+      "id": "part-22",
       "name": "焦糖莓果頸圈",
       "src": "assets/parts/飾品/焦糖莓果頸圈.png",
       "category": "飾品"
