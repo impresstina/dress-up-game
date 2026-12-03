@@ -423,10 +423,20 @@ function bindAdjustControls() {
       const item = getSelectedItem();
       if (!item) return;
       const srcUid = document.getElementById("match-source").value;
-      if (!srcUid) return;
+      if (!srcUid) {
+        alert("請先在「配色同步」選單選擇一個參考部件。");
+        return;
+      }
       const source = document.querySelector(`.stage-item[data-uid="${CSS.escape(srcUid)}"]`);
       if (!source) return;
-      matchColorToSource(item, source);
+      try {
+        matchColorToSource(item, source);
+        matchBtn.textContent = "已套用";
+        setTimeout(() => { matchBtn.textContent = "套用同色"; }, 1200);
+      } catch (err) {
+        console.error(err);
+        alert("配色同步失敗，請確認圖片已載入且可正常讀取。");
+      }
     });
   }
 }
