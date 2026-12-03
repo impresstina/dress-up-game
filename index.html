@@ -32,7 +32,7 @@
       <section class="stage-panel" aria-label="舞台">
         <div class="panel-title-row">
           <div class="panel-title">舞台</div>
-          <div class="stage-hint">拖曳移動 · 右下角縮放 · 右上角刪除</div>
+          <div class="stage-hint">拖曳移動 · 拖右下角縮放</div>
         </div>
         <div id="stage" class="stage">
           <div id="base-slot" class="base-slot">
@@ -42,11 +42,15 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <aside class="parts-panel" aria-label="部件清單">
         <div id="adjust-panel" class="adjust-panel hidden" aria-label="部件調整">
           <div class="adjust-header">
             <div class="adjust-title">調整部件：<span id="adjust-name">—</span></div>
             <div class="adjust-actions">
               <button id="flip-btn" class="btn btn-small" type="button">左右反轉</button>
+              <button id="delete-selected-btn" class="btn btn-small btn-danger" type="button">刪除</button>
               <button id="reset-adjust-btn" class="btn btn-small" type="button">重設</button>
             </div>
           </div>
@@ -69,9 +73,6 @@
             </label>
           </div>
         </div>
-      </section>
-
-      <aside class="parts-panel" aria-label="部件清單">
         <div class="panel-title-row">
           <div class="panel-title">部件</div>
           <div id="parts-count" class="parts-count"></div>

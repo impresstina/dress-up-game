@@ -198,6 +198,7 @@ function selectItem(item, bringToFront = true) {
 function showAdjustPanel(item) {
   const panel = document.getElementById("adjust-panel");
   panel.classList.remove("hidden");
+  document.body.classList.add("has-adjust");
   document.getElementById("adjust-name").textContent = item.dataset.name || "部件";
   syncAdjustInputs(item);
 }
@@ -205,6 +206,7 @@ function showAdjustPanel(item) {
 function hideAdjustPanel() {
   const panel = document.getElementById("adjust-panel");
   panel.classList.add("hidden");
+  document.body.classList.remove("has-adjust");
 }
 
 function removeItem(item) {
@@ -305,6 +307,14 @@ function bindAdjustControls() {
     applyItemFlip(item);
     syncFlipButton(item);
   });
+
+  const delBtn = document.getElementById("delete-selected-btn");
+  if (delBtn) {
+    delBtn.addEventListener("click", () => {
+      const item = getSelectedItem();
+      if (item) removeItem(item);
+    });
+  }
 }
 
 function addPartToStage(part) {
@@ -328,17 +338,6 @@ function addPartToStage(part) {
   const handle = document.createElement("div");
   handle.className = "resize-handle";
   handle.title = "拖曳縮放";
-
-  const delBtn = document.createElement("button");
-  delBtn.type = "button";
-  delBtn.className = "delete-btn";
-  delBtn.title = "刪除此部件";
-  delBtn.textContent = "×";
-  delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
-  delBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    removeItem(item);
-  });
 
   const stageRect = stage.getBoundingClientRect();
   const baseLeft = Math.max(20, stageRect.width * 0.28);
@@ -364,7 +363,6 @@ function addPartToStage(part) {
 
   item.appendChild(img);
   item.appendChild(handle);
-  item.appendChild(delBtn);
   makeDraggable(item);
   makeResizable(item, handle);
   stage.appendChild(item);
@@ -375,18 +373,30 @@ function addPartToStage(part) {
 function makeDraggable(el) {
   let offsetX = 0;
   let offsetY = 0;
+  let startX = 0;
+  let startY = 0;
+  let dragging = false;
 
   el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    if (e.target.closest(".resize-handle") || e.target.closest(".delete-btn")) return;
+    if (e.target.closest(".resize-handle")) return;
     selectItem(el);
     el.setPointerCapture(e.pointerId);
     offsetX = e.clientX - el.offsetLeft;
     offsetY = e.clientY - el.offsetTop;
+    startX = e.clientX;
+    startY = e.clientY;
+    dragging = false;
   });
 
   el.addEventListener("pointermove", (e) => {
     if (!el.hasPointerCapture(e.pointerId)) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!dragging) {
+      if (Math.hypot(dx, dy) < 4) return;
+      dragging = true;
+    }
     const stage = document.getElementById(STAGE_ID);
     const maxLeft = Math.max(0, stage.clientWidth - 40);
     const maxTop = Math.max(0, stage.clientHeight - 40);
@@ -398,6 +408,7 @@ function makeDraggable(el) {
 
   const endDrag = (e) => {
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    dragging = false;
   };
 
   el.addEventListener("pointerup", endDrag);
