@@ -88,6 +88,42 @@
     },
     {
       "id": "part-13",
+      "name": "墨魚少女前髮",
+      "src": "assets/parts/前髮/墨魚少女前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-14",
+      "name": "夏日活力前髮",
+      "src": "assets/parts/前髮/夏日活力前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-15",
+      "name": "暖暖前髮",
+      "src": "assets/parts/前髮/暖暖前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-16",
+      "name": "湖水女神前髮",
+      "src": "assets/parts/前髮/湖水女神前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-17",
+      "name": "芝麻女僕前髮",
+      "src": "assets/parts/前髮/芝麻女僕前髮.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-18",
+      "name": "黑色小貓",
+      "src": "assets/parts/前髮/黑色小貓.png",
+      "category": "前髮"
+    },
+    {
+      "id": "part-19",
       "name": "焦糖莓果頸圈",
       "src": "assets/parts/飾品/焦糖莓果頸圈.png",
       "category": "飾品"
