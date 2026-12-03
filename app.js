@@ -20,6 +20,7 @@ const DEFAULT_FRONT_Z = 150;
 
 let topZBack = 20;
 let topZFront = 120;
+let uidCounter = 0;
 let activeCategory = "全部";
 let manifestData = { base: null, categories: [], parts: [] };
 
@@ -167,9 +168,13 @@ function applyItemFilter(item) {
   if (img) img.style.filter = getItemFilter(item);
 }
 
-function applyItemFlip(item) {
-  const img = item.querySelector("img");
-  if (img) img.style.transform = item.dataset.flipX === "1" ? "scaleX(-1)" : "";
+function applyItemTransform(item) {
+  const rot = Number(item.dataset.rot || 0);
+  const flip = item.dataset.flipX === "1";
+  const parts = [];
+  if (rot !== 0) parts.push(`rotate(${rot}deg)`);
+  if (flip) parts.push("scaleX(-1)");
+  item.style.transform = parts.join(" ");
 }
 
 function syncFlipButton(item) {
@@ -177,6 +182,84 @@ function syncFlipButton(item) {
   if (!btn) return;
   const on = item && item.dataset.flipX === "1";
   btn.classList.toggle("active", !!on);
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+
+function sampleAverageColor(img, filter) {
+  const c = document.createElement("canvas");
+  c.width = 32; c.height = 32;
+  const ctx = c.getContext("2d");
+  ctx.filter = filter || "none";
+  ctx.drawImage(img, 0, 0, 32, 32);
+  const data = ctx.getImageData(0, 0, 32, 32).data;
+  let r = 0, g = 0, b = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3];
+    if (a < 20) continue;
+    r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
+  }
+  if (!count) return { r: 128, g: 128, b: 128 };
+  return { r: r / count, g: g / count, b: b / count };
+}
+
+function refreshMatchOptions(selectedItem) {
+  const sel = document.getElementById("match-source");
+  if (!sel) return;
+  const items = Array.from(document.querySelectorAll(".stage-item"));
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">選擇參考部件…</option>';
+  for (const el of items) {
+    if (el === selectedItem) continue;
+    const opt = document.createElement("option");
+    opt.value = el.dataset.uid || "";
+    const cat = el.dataset.category ? `[${el.dataset.category}] ` : "";
+    opt.textContent = `${cat}${el.dataset.name || "部件"}`;
+    sel.appendChild(opt);
+  }
+  if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+}
+
+function matchColorToSource(targetItem, sourceItem) {
+  const tImg = targetItem.querySelector("img");
+  const sImg = sourceItem.querySelector("img");
+  if (!tImg || !sImg || !tImg.complete || !sImg.complete) return;
+  if (tImg.naturalWidth === 0 || sImg.naturalWidth === 0) return;
+
+  const src = sampleAverageColor(sImg, getItemFilter(sourceItem));
+  const tgt = sampleAverageColor(tImg, "none");
+  const srcHsl = rgbToHsl(src.r, src.g, src.b);
+  const tgtHsl = rgbToHsl(tgt.r, tgt.g, tgt.b);
+
+  let hueDelta = srcHsl.h - tgtHsl.h;
+  if (hueDelta > 180) hueDelta -= 360;
+  if (hueDelta < -180) hueDelta += 360;
+  hueDelta = Math.round(Math.max(-180, Math.min(180, hueDelta)));
+
+  const sat = tgtHsl.s < 1 ? 100 : Math.round(Math.max(0, Math.min(200, (srcHsl.s / tgtHsl.s) * 100)));
+  const bri = tgtHsl.l < 1 ? 100 : Math.round(Math.max(0, Math.min(200, (srcHsl.l / tgtHsl.l) * 100)));
+
+  targetItem.dataset.hue = String(hueDelta);
+  targetItem.dataset.sat = String(sat);
+  targetItem.dataset.bri = String(bri);
+  targetItem.dataset.con = "100";
+  syncAdjustInputs(targetItem);
+  applyItemFilter(targetItem);
 }
 
 function clearSelection() {
@@ -201,6 +284,7 @@ function showAdjustPanel(item) {
   document.body.classList.add("has-adjust");
   document.getElementById("adjust-name").textContent = item.dataset.name || "部件";
   syncAdjustInputs(item);
+  refreshMatchOptions(item);
 }
 
 function hideAdjustPanel() {
@@ -247,6 +331,9 @@ function renderLayers() {
     btn.addEventListener("click", () => selectItem(el, false));
     list.appendChild(btn);
   }
+
+  const selected = getSelectedItem();
+  if (selected) refreshMatchOptions(selected);
 }
 
 function syncAdjustInputs(item) {
@@ -254,14 +341,17 @@ function syncAdjustInputs(item) {
   const sat = Number(item.dataset.sat || 100);
   const bri = Number(item.dataset.bri || 100);
   const con = Number(item.dataset.con || 100);
+  const rot = Number(item.dataset.rot || 0);
   document.getElementById("adj-hue").value = String(hue);
   document.getElementById("adj-sat").value = String(sat);
   document.getElementById("adj-bri").value = String(bri);
   document.getElementById("adj-con").value = String(con);
+  document.getElementById("adj-rot").value = String(rot);
   document.getElementById("hue-val").textContent = `${hue}°`;
   document.getElementById("sat-val").textContent = `${sat}%`;
   document.getElementById("bri-val").textContent = `${bri}%`;
   document.getElementById("con-val").textContent = `${con}%`;
+  document.getElementById("rot-val").textContent = `${rot}°`;
   syncFlipButton(item);
 }
 
@@ -287,6 +377,16 @@ function bindAdjustControls() {
       applyItemFilter(item);
     });
   }
+
+  const rotInput = document.getElementById("adj-rot");
+  rotInput.addEventListener("input", () => {
+    const item = getSelectedItem();
+    const val = rotInput.value;
+    document.getElementById("rot-val").textContent = `${val}°`;
+    if (!item) return;
+    item.dataset.rot = val;
+    applyItemTransform(item);
+  });
   document.getElementById("reset-adjust-btn").addEventListener("click", () => {
     const item = getSelectedItem();
     if (!item) return;
@@ -294,17 +394,18 @@ function bindAdjustControls() {
     item.dataset.sat = "100";
     item.dataset.bri = "100";
     item.dataset.con = "100";
+    item.dataset.rot = "0";
     item.dataset.flipX = "0";
     syncAdjustInputs(item);
     applyItemFilter(item);
-    applyItemFlip(item);
+    applyItemTransform(item);
   });
 
   document.getElementById("flip-btn").addEventListener("click", () => {
     const item = getSelectedItem();
     if (!item) return;
     item.dataset.flipX = item.dataset.flipX === "1" ? "0" : "1";
-    applyItemFlip(item);
+    applyItemTransform(item);
     syncFlipButton(item);
   });
 
@@ -315,18 +416,33 @@ function bindAdjustControls() {
       if (item) removeItem(item);
     });
   }
+
+  const matchBtn = document.getElementById("match-btn");
+  if (matchBtn) {
+    matchBtn.addEventListener("click", () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      const srcUid = document.getElementById("match-source").value;
+      if (!srcUid) return;
+      const source = document.querySelector(`.stage-item[data-uid="${CSS.escape(srcUid)}"]`);
+      if (!source) return;
+      matchColorToSource(item, source);
+    });
+  }
 }
 
 function addPartToStage(part) {
   const stage = document.getElementById(STAGE_ID);
   const item = document.createElement("div");
   item.className = "stage-item";
+  item.dataset.uid = String(++uidCounter);
   item.dataset.category = part.category || "其他";
   item.dataset.name = part.name || "部件";
   item.dataset.hue = "0";
   item.dataset.sat = "100";
   item.dataset.bri = "100";
   item.dataset.con = "100";
+  item.dataset.rot = "0";
   item.dataset.flipX = "0";
   item.style.zIndex = String(nextZ(item.dataset.category));
 
@@ -417,6 +533,7 @@ function makeDraggable(el) {
 
 function makeResizable(el, handle) {
   let startX = 0;
+  let startY = 0;
   let startWidth = 0;
 
   handle.addEventListener("pointerdown", (e) => {
@@ -425,15 +542,20 @@ function makeResizable(el, handle) {
     selectItem(el);
     handle.setPointerCapture(e.pointerId);
     startX = e.clientX;
-    startWidth = el.getBoundingClientRect().width;
+    startY = e.clientY;
+    startWidth = el.offsetWidth;
   });
 
   handle.addEventListener("pointermove", (e) => {
     if (!handle.hasPointerCapture(e.pointerId)) return;
     const stage = document.getElementById(STAGE_ID);
     const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const angle = Number(el.dataset.rot || 0) * Math.PI / 180;
+    const flip = el.dataset.flipX === "1" ? -1 : 1;
+    const localDx = (dx * Math.cos(angle) + dy * Math.sin(angle)) * flip;
     const maxW = Math.max(120, stage.clientWidth - el.offsetLeft - 8);
-    const nextW = Math.min(maxW, Math.max(60, startWidth + dx));
+    const nextW = Math.min(maxW, Math.max(60, startWidth + localDx));
     el.style.width = `${Math.round(nextW)}px`;
   });
 
@@ -490,20 +612,18 @@ async function downloadPNG() {
   for (const { el } of items) {
     const img = el.querySelector("img");
     if (!img || !img.complete || img.naturalWidth === 0) continue;
-    const iRect = img.getBoundingClientRect();
-    const x = (iRect.left - rect.left) * scale;
-    const y = (iRect.top - rect.top) * scale;
-    const dw = iRect.width * scale;
-    const dh = iRect.height * scale;
+    const dw = el.offsetWidth * scale;
+    const dh = el.offsetHeight * scale;
+    const x = el.offsetLeft * scale;
+    const y = el.offsetTop * scale;
+    const rot = Number(el.dataset.rot || 0) * Math.PI / 180;
+    const flip = el.dataset.flipX === "1";
     ctx.save();
     ctx.filter = getItemFilter(el);
-    if (el.dataset.flipX === "1") {
-      ctx.translate(x + dw, y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, 0, 0, dw, dh);
-    } else {
-      ctx.drawImage(img, x, y, dw, dh);
-    }
+    ctx.translate(x + dw / 2, y + dh / 2);
+    if (rot) ctx.rotate(rot);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
   }
 
